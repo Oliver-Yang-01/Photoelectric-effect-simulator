@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive photoelectric-effect simulation for the BPhO Computational Challenge.">
+  <title>Photoelectric Effect Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">BPhO Computational Challenge · Task 4</p>
+      <h1>Photoelectric Effect Lab</h1>
+    </div>
+    <div class="equation" aria-label="Einstein photoelectric equation">
+      <span>E<sub>photon</sub> = hc/λ</span>
+      <span>K<sub>max</sub> = E<sub>photon</sub> − φ</span>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="panel controls-panel" aria-label="Simulation controls">
+      <div class="panel-heading">
+        <span class="step-number">01</span>
+        <div><p class="kicker">Experiment setup</p><h2>Controls</h2></div>
+      </div>
+
+      <label class="control">
+        <span class="label-row"><span>Cathode metal</span><strong id="workFunctionBadge">2.28 eV</strong></span>
+        <select id="metalSelect">
+          <option value="cesium">Cesium</option>
+          <option value="sodium" selected>Sodium</option>
+          <option value="calcium">Calcium</option>
+          <option value="zinc">Zinc</option>
+          <option value="copper">Copper</option>
+          <option value="platinum">Platinum</option>
+        </select>
+      </label>
+
+      <label class="control">
+        <span class="label-row"><span>Wavelength</span><output id="wavelengthOutput">400 nm</output></span>
+        <input id="wavelengthSlider" type="range" min="160" max="800" value="400" step="1">
+        <span class="range-labels"><span>160 nm · ultraviolet</span><span>800 nm · infrared</span></span>
+      </label>
+
+      <label class="control">
+        <span class="label-row"><span>Light intensity</span><output id="intensityOutput">55%</output></span>
+        <input id="intensitySlider" type="range" min="0" max="100" value="55" step="1">
+        <span class="range-labels"><span>Fewer photons</span><span>More photons</span></span>
+      </label>
+
+      <label class="control">
+        <span class="label-row"><span>Retarding voltage</span><output id="voltageOutput">0.00 V</output></span>
+        <input id="voltageSlider" type="range" min="0" max="6" value="0" step="0.01">
+        <span class="range-labels"><span>0 V</span><span>6 V</span></span>
+      </label>
+
+      <div class="button-row">
+        <button id="playButton" type="button"><span id="playIcon">Ⅱ</span><span id="playLabel">Pause</span></button>
+        <button id="resetButton" class="secondary" type="button">Reset</button>
+      </div>
+
+      <div class="hint-card">
+        <span class="hint-icon">i</span>
+        <p><strong>Try this:</strong> raise intensity, then wavelength. Intensity changes the current; wavelength changes each photon’s energy.</p>
+      </div>
+    </aside>
+
+    <section class="panel simulation-panel">
+      <div class="panel-heading sim-heading">
+        <span class="step-number">02</span>
+        <div><p class="kicker">Vacuum photocell</p><h2>Live experiment</h2></div>
+        <span id="statusPill" class="status-pill emitting"><span></span>Photoemission active</span>
+      </div>
+
+      <div class="chamber-wrap">
+        <svg id="simulationSvg" viewBox="0 0 760 430" role="img" aria-labelledby="simTitle simDescription">
+          <title id="simTitle">Animated photoelectric tube</title>
+          <desc id="simDescription">Photons travel from a lamp to a metal cathode. Emitted electrons travel toward an anode when their energy overcomes the retarding voltage.</desc>
+          <defs>
+            <linearGradient id="chamberGradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#17243a"/><stop offset="1" stop-color="#0b1221"/>
+            </linearGradient>
+            <linearGradient id="metalGradient" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#a7b5c9"/><stop offset=".5" stop-color="#edf3fb"/><stop offset="1" stop-color="#748398"/>
+            </linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <clipPath id="tubeClip"><rect x="150" y="55" width="545" height="300" rx="55"/></clipPath>
+          </defs>
+
+          <rect x="150" y="55" width="545" height="300" rx="55" fill="url(#chamberGradient)" stroke="#476078" stroke-width="3"/>
+          <path d="M205 78 Q160 205 205 332" fill="none" stroke="#6f8aa2" opacity=".25" stroke-width="2"/>
+          <path d="M640 78 Q685 205 640 332" fill="none" stroke="#6f8aa2" opacity=".25" stroke-width="2"/>
+          <text x="422" y="86" class="svg-small" text-anchor="middle">EVACUATED CHAMBER</text>
+
+          <g id="lamp">
+            <path d="M38 174 L87 174 L117 205 L87 236 L38 236 Z" fill="#23344d" stroke="#66809b" stroke-width="2"/>
+            <circle id="lampBulb" cx="76" cy="205" r="21" fill="#7fdfff" opacity=".85" filter="url(#glow)"/>
+            <path d="M97 185 L143 169 L143 241 L97 225 Z" fill="#40566e" stroke="#7b91a8"/>
+            <text x="75" y="269" class="svg-label" text-anchor="middle">LIGHT</text>
+          </g>
+
+          <g id="photonLayer" clip-path="url(#tubeClip)"></g>
+          <g id="electronLayer" clip-path="url(#tubeClip)"></g>
+
+          <g id="cathode">
+            <rect x="225" y="115" width="28" height="180" rx="8" fill="url(#metalGradient)" stroke="#f4f8ff"/>
+            <line x1="239" y1="295" x2="239" y2="382" stroke="#8094aa" stroke-width="5"/>
+            <text x="239" y="320" class="svg-label" text-anchor="middle">CATHODE</text>
+            <text id="cathodeMetalLabel" x="239" y="340" class="svg-small" text-anchor="middle">SODIUM</text>
+          </g>
+
+          <g id="anode">
+            <rect x="600" y="115" width="28" height="180" rx="8" fill="url(#metalGradient)" stroke="#f4f8ff"/>
+            <line x1="614" y1="295" x2="614" y2="382" stroke="#8094aa" stroke-width="5"/>
+            <text x="614" y="320" class="svg-label" text-anchor="middle">ANODE</text>
+          </g>
+
+          <path d="M239 382 V405 H360" fill="none" stroke="#688098" stroke-width="4"/>
+          <path d="M494 405 H614 V382" fill="none" stroke="#688098" stroke-width="4"/>
+          <g transform="translate(427 405)">
+            <circle r="43" fill="#111d30" stroke="#607b95" stroke-width="3"/>
+            <text y="-5" class="meter-label" text-anchor="middle">CURRENT</text>
+            <text id="meterText" y="18" class="meter-value" text-anchor="middle">0.55</text>
+          </g>
+          <g id="fieldArrows" opacity="0">
+            <path d="M560 180 H310" stroke="#ffad68" stroke-width="2" stroke-dasharray="7 7"/>
+            <path d="M310 180 l12 -7 v14 z" fill="#ffad68"/>
+            <text x="435" y="166" class="field-label" text-anchor="middle">RETARDING FIELD</text>
+          </g>
+          <text x="230" y="105" class="polarity" text-anchor="middle">+</text>
+          <text x="615" y="105" class="polarity" text-anchor="middle">−</text>
+        </svg>
+
+        <div id="explanationBanner" class="explanation-banner success">
+          <span class="banner-symbol">✓</span>
+          <div><strong>Photoelectrons are reaching the anode</strong><p>Photon energy exceeds the work function and the retarding voltage.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel readings-panel" aria-label="Live calculated values">
+      <div class="panel-heading">
+        <span class="step-number">03</span>
+        <div><p class="kicker">Calculated results</p><h2>Live readings</h2></div>
+      </div>
+
+      <div class="reading-grid">
+        <article class="reading primary"><span>Photon energy</span><strong id="photonEnergy">3.10</strong><small>eV</small></article>
+        <article class="reading"><span>Work function, φ</span><strong id="workFunction">2.28</strong><small>eV</small></article>
+        <article class="reading"><span>Maximum kinetic energy</span><strong id="kineticEnergy">0.82</strong><small>eV</small></article>
+        <article class="reading"><span>Threshold wavelength</span><strong id="thresholdWavelength">544</strong><small>nm</small></article>
+        <article class="reading"><span>Stopping voltage</span><strong id="stoppingVoltage">0.82</strong><small>V</small></article>
+        <article class="reading current-reading"><span>Relative current</span><strong id="currentValue">0.55</strong><small>I / I<sub>max</sub></small></article>
+      </div>
+
+      <div class="energy-card">
+        <div class="energy-header"><span>Photon energy budget</span><span id="energyEquation">3.10 = 2.28 + 0.82 eV</span></div>
+        <div class="energy-bar" aria-hidden="true">
+          <span id="workBar" class="work-bar"></span><span id="kineticBar" class="kinetic-bar"></span>
+        </div>
+        <div class="energy-key"><span><i class="work-dot"></i>Work function</span><span><i class="kinetic-dot"></i>Electron KE</span></div>
+      </div>
+
+      <div class="principle-card">
+        <p class="kicker">Key observation</p>
+        <p id="principleText">Increasing intensity sends more photons per second, increasing current without changing the energy of each electron.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span>Einstein photoelectric equation · Static browser simulation</span>
+    <span>Values use E<sub>photon</sub> ≈ 1239.84 / λ(nm) eV</span>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
